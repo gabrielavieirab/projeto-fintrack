@@ -130,3 +130,189 @@ pnpm lint
 ## Licença
 
 Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
+# Cenários de Teste da API de Despesas — FinTrack
+
+---
+
+## 1. Cenário favorável — cadastro de despesa com sucesso
+
+**Objetivo:** verificar se uma despesa válida é cadastrada corretamente.
+
+**Endpoint:**
+
+```http
+POST /api/expenses
+```
+
+**Pré-condição:** usuário autenticado.
+
+**Dados enviados:**
+
+```json
+{
+  "amount": 15000,
+  "description": "Compra no mercado",
+  "categoryId": null,
+  "date": "2026-10-28T12:00:00.000Z"
+}
+```
+
+> O valor `15000` representa **R$ 150,00**, pois o sistema armazena os valores em centavos.
+
+**Resultado esperado:**
+
+```http
+201 Created
+```
+
+**Resposta esperada:**
+
+```json
+{
+  "id": "identificador-gerado"
+}
+```
+
+**Comportamento esperado:** a despesa é validada e salva no banco de dados.
+
+---
+
+## 2. Cenário desfavorável — dados inválidos
+
+**Objetivo:** verificar se a API rejeita uma despesa com dados incorretos.
+
+**Endpoint:**
+
+```http
+POST /api/expenses
+```
+
+**Pré-condição:** usuário autenticado.
+
+**Dados enviados:**
+
+```json
+{
+  "amount": -100,
+  "description": "",
+  "categoryId": null,
+  "date": "data-invalida"
+}
+```
+
+**Resultado esperado:**
+
+```http
+400 Bad Request
+```
+
+**Resposta esperada:**
+
+```json
+{
+  "error": "Dados inválidos",
+  "details": "informações sobre os campos inválidos"
+}
+```
+
+> O campo `details` contém as informações específicas dos campos que falharam na validação.
+
+**Comportamento esperado:** a despesa não é cadastrada e não é realizada uma inserção no banco de dados.
+
+---
+
+## 3. Cenário desfavorável — usuário não autenticado
+
+**Objetivo:** verificar se a API impede que uma pessoa sem login cadastre uma despesa.
+
+**Endpoint:**
+
+```http
+POST /api/expenses
+```
+
+**Pré-condição:** não enviar uma sessão ou autenticação válida.
+
+**Dados enviados:**
+
+```json
+{
+  "amount": 15000,
+  "description": "Compra no mercado",
+  "categoryId": null,
+  "date": "2026-10-28T12:00:00.000Z"
+}
+```
+
+**Resultado esperado:**
+
+```http
+401 Unauthorized
+```
+
+**Resposta esperada:**
+
+```json
+{
+  "error": "Não autorizado"
+}
+```
+
+**Comportamento esperado:** a API encerra a requisição antes da validação dos dados e não executa `db.insert`.
+
+---
+
+## 4. Cenário desfavorável — erro interno no servidor
+
+**Objetivo:** verificar se a API trata uma falha inesperada sem expor detalhes técnicos ao usuário.
+
+**Endpoint:**
+
+```http
+POST /api/expenses
+```
+
+**Pré-condições:**
+
+- usuário autenticado;
+- dados válidos;
+- falha no banco de dados simulada de forma controlada no ambiente de testes.
+
+**Dados enviados:**
+
+```json
+{
+  "amount": 15000,
+  "description": "Compra no mercado",
+  "categoryId": null,
+  "date": "2026-10-28T12:00:00.000Z"
+}
+```
+
+**Resultado esperado:**
+
+```http
+500 Internal Server Error
+```
+
+**Resposta esperada em produção:**
+
+```json
+{
+  "error": "Erro interno do servidor"
+}
+```
+
+**Comportamento esperado:** o erro é registrado no servidor, mas os detalhes técnicos não são exibidos para o usuário.
+
+---
+
+## Resumo dos cenários
+
+| Cenário | Condição | Status esperado |
+|---|---|---:|
+| Cadastro válido | Usuário autenticado e dados corretos | `201` |
+| Dados inválidos | Valor, descrição ou data incorretos | `400` |
+| Sem autenticação | Usuário não possui sessão válida | `401` |
+| Erro interno | Falha controlada no banco ou no servidor | `500` |
+
